@@ -11,8 +11,8 @@ The desired workflow separates local dataset planning from external build execut
 - **Build context**: A directory passed to a Docker-compatible builder. It contains a `Dockerfile` plus any required setup scripts such as `setup_env.sh` or `setup_repo.sh`.
 - **Manifest**: The generated `manifest.json` that describes all materialized build contexts and groups them into `base_images`, `env_images`, and `instance_images`.
 - **Local image key**: The existing image key derived by `TestSpec`, such as `sweb.env.py.x86_64.<hash>:latest`. These keys preserve existing SWE-bench behavior.
-- **Image prefix**: The `materialize_images --image_prefix` value, such as `ghcr.io/example/swebench`. It applies to base, environment, and instance target image references during materialization.
-- **Target image reference**: The full image reference that external CI should build and push, derived from image prefix, local image key, and `--tag`. Example: `ghcr.io/example/swebench/sweb.env.py.x86_64.<hash>:exp-001`.
+- **Image prefix**: The `materialize_images --image_prefix` value, such as `ghcr.io/example/swebench-images`. It is the target repository used for base, environment, and instance target image references during materialization.
+- **Target image reference**: The full image reference that external CI should build and push, derived from image prefix, local image key, and `--tag`. SWE-bench image keys are encoded into tags. Example: `ghcr.io/example/swebench-images:sweb.env.py.x86_64.<hash>.exp-001`.
 - **Evaluation namespace**: The existing `run_evaluation --namespace` value. It is used only at evaluation time to pull remote instance images and is not a materialization parameter.
 - **Image layer**: One of the SWE-bench image levels: base, environment, or instance. This is different from Docker filesystem layers.
 
@@ -49,10 +49,11 @@ Do not change `TestSpec` local image key semantics in the first implementation. 
 
 - Strip the local tag from the key.
 - Sanitize path-sensitive instance identifiers consistently with existing `_1776_` handling.
-- Prefix with `--image_prefix`.
-- Apply the uniform `--tag`.
+- Use `--image_prefix` as the target repository.
+- Encode the sanitized local image key into the target tag.
+- If `--tag` is not `latest`, append it to the target tag.
 
-The existing `--namespace` parameter remains scoped to `run_evaluation.py` evaluation-time instance image pulling and is not part of the materialization command. Documentation should explicitly map `materialize_images --image_prefix` to `run_evaluation --namespace`, and `materialize_images --tag` to `run_evaluation --instance_image_tag`.
+The existing `--namespace` parameter remains scoped to `run_evaluation.py` evaluation-time instance image pulling and is not part of the materialization command. Documentation should make clear that external builders should consume each manifest entry's `target_image` directly; `run_evaluation` keeps its existing remote instance image naming semantics.
 
 Rationale: `TestSpec` is used across local evaluation, reporting, and evaluation-time instance image pulling. Changing its base/env/instance image key behavior would be more invasive than necessary.
 

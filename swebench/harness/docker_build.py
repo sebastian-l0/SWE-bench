@@ -16,6 +16,7 @@ from swebench.harness.constants import (
     UTF8,
 )
 from swebench.harness.docker_utils import cleanup_container, remove_image
+from swebench.harness.image_context import write_build_context
 from swebench.harness.test_spec.test_spec import (
     get_test_specs_from_dataset,
     make_test_spec,
@@ -105,20 +106,12 @@ def build_image(
     for setup_script_name, setup_script in setup_scripts.items():
         logger.info(f"[SETUP SCRIPT] {setup_script_name}:\n{setup_script}")
     try:
-        # Write the setup scripts to the build directory
-        for setup_script_name, setup_script in setup_scripts.items():
-            setup_script_path = build_dir / setup_script_name
-            with open(setup_script_path, "w") as f:
-                f.write(setup_script)
+        write_build_context(build_dir, dockerfile, setup_scripts)
+        for setup_script_name in setup_scripts:
             if setup_script_name not in dockerfile:
                 logger.warning(
                     f"Setup script {setup_script_name} may not be used in Dockerfile"
                 )
-
-        # Write the dockerfile to the build directory
-        dockerfile_path = build_dir / "Dockerfile"
-        with open(dockerfile_path, "w") as f:
-            f.write(dockerfile)
 
         # Build the image
         logger.info(

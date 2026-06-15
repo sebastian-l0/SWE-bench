@@ -71,6 +71,23 @@ The SWE-bench evaluation harness builds Docker images in three layers:
 
 These images require significant disk space, so it's important to understand how to manage them.
 
+If you only need Dockerfiles and setup scripts for an external image builder,
+use `swebench.harness.materialize_images` instead of building locally. This
+Docker-free materialization mode writes build contexts plus `manifest.json` and
+does not connect to the Docker daemon:
+
+```bash
+python -m swebench.harness.materialize_images \
+    --dataset_name princeton-nlp/SWE-bench_Lite \
+    --split test \
+    --image_prefix ghcr.io/example/swebench-images \
+    --tag latest \
+    --output_dir /tmp/swebench-image-contexts
+```
+
+Build and push the manifest entries in order: `base_images`, `env_images`, then
+`instance_images`.
+
 ### Resource Management Commands
 
 Useful commands for managing Docker resources:

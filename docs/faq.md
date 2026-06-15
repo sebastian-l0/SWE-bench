@@ -88,6 +88,22 @@ python -m swebench.harness.run_evaluation --predictions_path predictions.jsonl
 
 No. Docker is required for consistent evaluation environments. This ensures that the evaluation is reproducible across different systems.
 
+You can, however, generate the Dockerfiles and build contexts without a local
+Docker daemon if an external CI or Kubernetes pipeline will build and push the
+images for you:
+
+```bash
+python -m swebench.harness.materialize_images \
+    --dataset_name princeton-nlp/SWE-bench_Lite \
+    --split test \
+    --image_prefix ghcr.io/example/swebench-images \
+    --tag latest \
+    --output_dir /tmp/swebench-image-contexts
+```
+
+This command only materializes `manifest.json`, Dockerfiles, and setup scripts;
+it does not evaluate predictions.
+
 ### How can I speed up evaluations?
 
 - Use SWE-bench Lite instead of the full benchmark

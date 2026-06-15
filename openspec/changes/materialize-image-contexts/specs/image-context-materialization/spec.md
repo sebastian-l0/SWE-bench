@@ -70,9 +70,9 @@ The system SHALL add image context materialization without changing the existing
 ### Requirement: Separate materialization image prefix from evaluation namespace
 The system SHALL use `--image_prefix` for materialization target image reference generation and SHALL NOT require or reinterpret `--namespace` in the materialization command.
 
-#### Scenario: Materialization uses image prefix
-- **WHEN** the user provides `--image_prefix ghcr.io/example/swebench` and `--tag exp-001`
-- **THEN** generated base, environment, and instance target image references all use `ghcr.io/example/swebench` and tag `exp-001`
+#### Scenario: Materialization uses image prefix as target repository
+- **WHEN** the user provides `--image_prefix ghcr.io/example/swebench-images` and `--tag exp-001`
+- **THEN** generated base, environment, and instance target image references all use `ghcr.io/example/swebench-images` as the repository and encode SWE-bench image keys plus `exp-001` in the image tag
 
 #### Scenario: Evaluation namespace remains separate
 - **WHEN** users later run existing evaluation with `--namespace ghcr.io/example/swebench` and `--instance_image_tag exp-001`

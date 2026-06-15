@@ -106,6 +106,24 @@ To see the full list of arguments for the evaluation harness, run:
 python -m swebench.harness.run_evaluation --help
 ```
 
+If you need to build SWE-bench images in external CI or Kubernetes instead of
+with the local Docker daemon, generate the Dockerfiles and build contexts first:
+
+```bash
+python -m swebench.harness.materialize_images \
+    --dataset_name princeton-nlp/SWE-bench_Lite \
+    --split test \
+    --image_prefix ghcr.io/example/swebench-images \
+    --tag latest \
+    --output_dir /tmp/swebench-image-contexts
+```
+
+This command only writes `manifest.json`, Dockerfiles, and setup scripts; it
+does not build or push images. Build and push the manifest entries in dependency
+order: `base_images`, then `env_images`, then `instance_images`. Target image
+names use `--image_prefix` as the repository and encode SWE-bench image keys as
+tags, for example `ghcr.io/example/swebench-images:sweb.base.py.x86_64`.
+
 See the [evaluation tutorial](docs/guides/evaluation.md) for the full rundown on datasets you can evaluate.
 If you're looking for non-local, cloud based evaluations, check out...
 * [sb-cli](https://github.com/swe-bench/sb-cli), our tool for running evaluations automatically on AWS, or...

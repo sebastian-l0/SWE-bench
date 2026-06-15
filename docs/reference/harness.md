@@ -10,12 +10,13 @@ The `swebench.harness` module provides the main evaluation infrastructure for SW
 
 ## Core Components
 
-There are two important scripts in the `swebench.harness` module:
+There are three important scripts in the `swebench.harness` module:
 
 - `swebench.harness.prepare_images`: This script can be used to build Docker images for task instances
+- `swebench.harness.materialize_images`: This script generates Docker build contexts (Dockerfiles plus setup scripts) and a manifest for external builders without invoking Docker locally
 - `swebench.harness.run_evaluation`: This script is used to run the evaluation of a prediction file
 
-In general, you don't need to run `prepare_images` unless you're specifically interested in building Docker images locally. `run_evaluation` is the main script you'll use to run evaluations for all task instances in the SWE-bench datasets.
+In general, you don't need to run `prepare_images` unless you're specifically interested in building Docker images locally. Use `materialize_images` when you want to generate only the Dockerfiles/build contexts and let an external CI or Kubernetes pipeline build and push images. `run_evaluation` is the main script you'll use to run evaluations for all task instances in the SWE-bench datasets.
 
 ## Architecture
 
@@ -88,6 +89,42 @@ python -m swebench.harness.run_evaluation \
 
 You can also use [sb-cli](https://github.com/swe-bench/sb-cli), a tool for running evaluations automatically on AWS.
 
+### Generating Dockerfiles Without Building Images
+
+For external image builders, use `swebench.harness.materialize_images` to write
+the Docker build inputs without connecting to a Docker daemon:
+
+```bash
+python -m swebench.harness.materialize_images \
+    --dataset_name princeton-nlp/SWE-bench_Lite \
+    --split test \
+    --instance_ids astropy__astropy-14539 sympy__sympy-20590 \
+    --image_prefix ghcr.io/example/swebench-images \
+    --tag latest \
+    --output_dir /tmp/swebench-image-contexts
+```
+
+The output directory contains a `manifest.json` and one build context per base,
+environment, and instance image. Each context contains a `Dockerfile` and any
+required setup scripts. The manifest groups entries into `base_images`,
+`env_images`, and `instance_images`; build and push them in that order.
+
+`--image_prefix` is treated as the target repository, and SWE-bench image keys
+are encoded into tags. For example, `sweb.base.py.x86_64:latest` becomes:
+
+```text
+ghcr.io/example/swebench-images:sweb.base.py.x86_64
+```
+
+with `--tag latest`, or:
+
+```text
+ghcr.io/example/swebench-images:sweb.base.py.x86_64.exp-001
+```
+
+with `--tag exp-001`. External builders should always tag images using the
+entry's `target_image` value from `manifest.json`.
+
 ## Parameters
 
 The harness accepts various parameters to configure the evaluation:
@@ -104,6 +141,7 @@ The harness accepts various parameters to configure the evaluation:
 - `--force_rebuild`: Force rebuild all images
 - `--log_level`: Logging verbosity
 - `--namespace`: Namespace for images
+- `--instance_image_tag`: Tag for remote instance images used by `run_evaluation`
 - `--timeout`: Maximum time (seconds) for evaluating each instance
 - `--modal`: If true, run on Modal
 
